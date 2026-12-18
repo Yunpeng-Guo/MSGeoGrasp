@@ -1,0 +1,55 @@
+diff --git a/src/3rdparty/cudf/detail/nvtx/ranges.hpp b/src/3rdparty/cudf/detail/nvtx/ranges.hpp
+index 10f5916..2c31a76 100644
+--- a/src/3rdparty/cudf/detail/nvtx/ranges.hpp
++++ b/src/3rdparty/cudf/detail/nvtx/ranges.hpp
+@@ -1,3 +1,6 @@
++#ifndef NVTX_DISABLE
++#define NVTX_DISABLE 1
++#endif
+ /*
+  * Copyright (c) 2020, NVIDIA CORPORATION.
+  *
+@@ -16,6 +19,37 @@
+ 
+ #pragma once
+ 
++#if NVTX_DISABLE
++
++namespace cudf {
++/**
++ * @brief Tag type for libcudf's NVTX domain.
++ *
++ */
++struct libcudf_domain {
++  static constexpr char const* name{"libcudf"};  ///< Name of the libcudf domain
++};
++
++/**
++ * @brief Disabled placeholder for NVTX ranges.
++ *
++ * With NVTX instrumentation disabled, use a no-op type so the call sites stay valid
++ * without pulling in NVTX3 headers that clash with newer CUDA toolkits.
++ */
++struct thread_range {
++  template <typename... Args>
++  explicit thread_range(Args&&...) noexcept {}
++};
++
++}  // namespace cudf
++
++/**
++ * @brief Stub macro when NVTX is disabled.
++ */
++#define CUDF_FUNC_RANGE()
++
++#else
++
+ #include "nvtx3.hpp"
+ 
+ namespace cudf {
+@@ -52,3 +86,5 @@ using thread_range = ::nvtx3::domain_thread_range<libcudf_domain>;
+  *
+  */
+ #define CUDF_FUNC_RANGE() NVTX3_FUNC_RANGE_IN(cudf::libcudf_domain)
++
++#endif  // NVTX_DISABLE
